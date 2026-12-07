@@ -443,3 +443,146 @@ body {
 .vd-submit:not(:disabled):hover {
   background-color: var(--vd-blue);
 }
+
+/* ===== Storingsmelding-kaart (pushMelding) ===== */
+.vd-melding {
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+}
+
+.vd-melding-head {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.vd-melding-code {
+  font-weight: 700;
+  font-size: 0.85rem;
+  letter-spacing: 0.04em;
+  padding: 0.25rem 0.6rem;
+  border-radius: 6px;
+  background-color: var(--vd-yellow);
+  color: var(--vd-black);
+}
+
+.vd-melding-title {
+  margin: 0;
+  font-size: 1.15rem;
+  font-weight: 700;
+  flex: 1;
+}
+
+.vd-melding-state {
+  font-size: 0.75rem;
+  font-weight: 600;
+  padding: 0.2rem 0.65rem;
+  border-radius: 999px;
+  background-color: var(--vd-black);
+  color: var(--vd-yellow);
+}
+
+.vd-melding-state[data-open='false'] {
+  background-color: var(--vd-white);
+  color: var(--vd-anthracite);
+}
+
+.vd-melding-closed {
+  opacity: 0.75;
+}
+
+.vd-melding-meta {
+  margin-top: -0.5rem;
+  font-size: 0.78rem;
+  color: var(--vd-anthracite);
+}
+
+.vd-melding-section {
+  background-color: var(--vd-white);
+  border-radius: 14px;
+  padding: 0.9rem 1rem;
+  border-left: 4px solid var(--vd-yellow);
+}
+
+.vd-melding-tech {
+  border-left-color: var(--vd-anthracite);
+  background-color: var(--vd-tint-yellow);
+}
+
+.vd-melding-label {
+  margin: 0 0 0.6rem;
+  font-size: 0.8rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--vd-anthracite);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.vd-melding-warn {
+  text-transform: none;
+  letter-spacing: 0;
+  font-weight: 600;
+  font-size: 0.75rem;
+  padding: 0.1rem 0.5rem;
+  border-radius: 999px;
+  background-color: var(--vd-anthracite);
+  color: var(--vd-white);
+}
+
+.vd-steps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+.vd-step {
+  display: flex;
+  gap: 0.7rem;
+  align-items: flex-start;
+}
+
+.vd-step-nr {
+  flex-shrink: 0;
+  width: 1.6rem;
+  height: 1.6rem;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.8rem;
+  font-weight: 700;
+  background-color: var(--vd-black);
+  color: var(--vd-yellow);
+}
+
+.vd-melding-tech .vd-step-nr {
+  background-color: var(--vd-anthracite);
+  color: var(--vd-white);
+}
+
+.vd-step-text {
+  font-size: 0.95rem;
+  line-height: 1.5;
+  padding-top: 0.1rem;
+}
+
+.vd-step-why {
+  font-size: 0.8rem;
+  color: var(--vd-anthracite);
+  margin-top: 0.15rem;
+}
+
+.vd-melding-bron {
+  font-size: 0.75rem;
+  color: var(--vd-anthracite);
+  font-style: italic;
+}

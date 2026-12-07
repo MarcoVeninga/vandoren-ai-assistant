@@ -19,6 +19,28 @@ export interface Message {
   createdAt: string;
   replyToId?: string | null;
   userName?: string | null;
+  payload?: Melding | null;
+}
+
+export interface MeldingStap {
+  nr: number;
+  wie?: string;
+  tekst: string;
+  waarom?: string;
+}
+
+/** Storingsmelding zoals die als .json binnenkomt via pushMelding / POST /melding. */
+export interface Melding {
+  melding_id?: string;
+  bron?: string;
+  gestart?: string;
+  open?: boolean;
+  code?: string;
+  plc_type?: string;
+  titel?: string;
+  tekst?: string;
+  operator_stappen?: MeldingStap[];
+  monteur_stappen?: MeldingStap[];
 }
 
 const MESSAGE_FIELDS = gql`
@@ -31,6 +53,7 @@ const MESSAGE_FIELDS = gql`
     createdAt
     replyToId
     userName
+    payload
   }
 `;
 

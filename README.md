@@ -19,7 +19,64 @@
 Let op (gratis plan): de server slaapt na ~15 min zonder verkeer; de eerste request daarna duurt ±50 s.
 De SQLite-database wordt gewist bij een herstart/redeploy — prima voor meldingen, niet voor permanente opslag.
 
-## Melding vanaf afstand naar de UI sturen
+## Storingsmelding (.json-bestand) naar de UI sturen
+
+Een melding-bestand (`melding_id`, `code`, `titel`, `operator_stappen`, `monteur_stappen`, …) wordt in de UI als
+kaart getoond: code en titel, status Open/Afgehandeld, "Wat u zelf doet" en apart "Voor de technische dienst".
+Stuur je dezelfde `melding_id` opnieuw (bijv. met `"open": false`), dan wordt de bestaande kaart live bijgewerkt.
+
+**Simpelst — het bestand zoals het is naar `/melding`:**
+
+```powershell
+Invoke-RestMethod -Method Post -Uri "https://vandoren-ai-api.onrender.com/melding?machine_id=lijn-1-casepacker" -ContentType 'application/json; charset=utf-8' -InFile .\melding.json
+```
+
+```bash
+curl -X POST "https://vandoren-ai-api.onrender.com/melding?machine_id=lijn-1-casepacker" \
+  -H "Content-Type: application/json" --data-binary @melding.json
+```
+
+`machine_id` is optioneel (standaard `lijn-1-casepacker`; mag ook als veld `machine_id` in de JSON staan).
+
+**Via GraphQL — de hele JSON als variabele `melding`:**
+
+```graphql
+mutation ($melding: JSON!, $machineId: ID) {
+  pushMelding(melding: $melding, machineId: $machineId) { id }
+}
+```
+
+C#:
+
+```csharp
+using System.Net.Http.Json;
+using System.Text.Json.Nodes;
+
+var melding = JsonNode.Parse(await File.ReadAllTextAsync("melding.json"));
+
+var payload = new
+{
+    query = "mutation($melding:JSON!,$machineId:ID){ pushMelding(melding:$melding, machineId:$machineId){ id } }",
+    variables = new { melding, machineId = "lijn-1-casepacker" }
+};
+
+var http = new HttpClient { Timeout = TimeSpan.FromSeconds(90) };
+var res = await http.PostAsJsonAsync("https://vandoren-ai-api.onrender.com/graphql", payload);
+Console.WriteLine(await res.Content.ReadAsStringAsync());
+```
+
+Python:
+
+```python
+import json, requests
+melding = json.load(open("melding.json", encoding="utf-8"))
+requests.post("https://vandoren-ai-api.onrender.com/graphql", json={
+    "query": "mutation($m:JSON!){ pushMelding(melding:$m){ id } }",
+    "variables": {"m": melding},
+})
+```
+
+## Losse tekstmelding naar de UI sturen
 
 Eén HTTP POST is genoeg. Iedereen met de URL kan dit doen (curl, Postman, Node-RED, PLC-gateway, Python…).
 Het bericht verschijnt direct in de UI bij de gekozen machine.

@@ -5,12 +5,15 @@ from enum import Enum
 import os
 from pathlib import Path
 import sqlite3
+import json
 import uuid
+from typing import Any
 
-from fastapi import FastAPI
+from fastapi import Body, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 import strawberry
 from strawberry.fastapi import GraphQLRouter
+from strawberry.scalars import JSON
 
 DB_PATH = Path(os.getenv("DB_PATH", Path(__file__).with_name("chat.db")))
 
@@ -51,6 +54,8 @@ class Message:
     created_at: str
     reply_to_id: strawberry.ID | None = None
     user_name: str | None = None
+    # Volledige storingsmelding (JSON) als het bericht via pushMelding binnenkwam
+    payload: JSON | None = None
 
 
 MACHINES: list[Machine] = [
@@ -107,7 +112,8 @@ with get_db() as _conn:
             status TEXT NOT NULL,
             created_at TEXT NOT NULL,
             reply_to_id TEXT,
-            user_name TEXT
+            user_name TEXT,
+            payload TEXT
         )
         """
     )
@@ -118,6 +124,8 @@ with get_db() as _conn:
         )
     if "user_name" not in _cols:
         _conn.execute("ALTER TABLE messages ADD COLUMN user_name TEXT")
+    if "payload" not in _cols:
+        _conn.execute("ALTER TABLE messages ADD COLUMN payload TEXT")
     _conn.execute(
         "CREATE INDEX IF NOT EXISTS idx_messages_machine_created ON messages(machine_id, created_at)"
     )
@@ -133,6 +141,7 @@ def row_to_message(row: sqlite3.Row) -> Message:
         created_at=row["created_at"],
         reply_to_id=strawberry.ID(row["reply_to_id"]) if row["reply_to_id"] else None,
         user_name=row["user_name"],
+        payload=json.loads(row["payload"]) if row["payload"] else None,
     )
 
 
@@ -140,9 +149,10 @@ def save_message(msg: Message) -> None:
     with get_db() as conn:
         conn.execute(
             """
-            INSERT INTO messages (id, machine_id, role, content, status, created_at, reply_to_id, user_name)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-            ON CONFLICT(id) DO UPDATE SET content = excluded.content, status = excluded.status
+            INSERT INTO messages (id, machine_id, role, content, status, created_at, reply_to_id, user_name, payload)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+            ON CONFLICT(id) DO UPDATE SET content = excluded.content, status = excluded.status,
+                payload = excluded.payload
             """,
             (
                 str(msg.id),
@@ -153,6 +163,7 @@ def save_message(msg: Message) -> None:
                 msg.created_at,
                 str(msg.reply_to_id) if msg.reply_to_id else None,
                 msg.user_name,
+                json.dumps(msg.payload, ensure_ascii=False) if msg.payload is not None else None,
             ),
         )
 
@@ -178,6 +189,36 @@ async def subscribe_events(topic: str) -> AsyncGenerator[object, None]:
                 yield payload
     finally:
         subscribers.discard(queue)
+
+
+def store_melding(melding: dict[str, Any], machine_id: str | None = None) -> Message:
+    """Slaat een storingsmelding (JSON) op en pusht hem live naar de UI.
+
+    Dezelfde melding_id opnieuw sturen werkt de bestaande kaart bij (bijv. open: false).
+    """
+    if not isinstance(melding, dict):
+        raise ValueError("melding moet een JSON-object zijn")
+    melding_id = str(melding.get("melding_id") or uuid.uuid4().hex[:12])
+    msg_id = f"melding-{melding_id}"
+    raw_machine = machine_id or melding.get("machine_id") or DEFAULT_MACHINE_ID
+
+    with get_db() as conn:
+        row = conn.execute("SELECT created_at FROM messages WHERE id = ?", (msg_id,)).fetchone()
+
+    titel = melding.get("titel") or "Storingsmelding"
+    code = melding.get("code")
+    msg = Message(
+        id=strawberry.ID(msg_id),
+        machine_id=find_machine(str(raw_machine)).id,
+        role=Role.ASSISTANT,
+        content=str(melding.get("tekst") or (f"{code}: {titel}" if code else titel)),
+        status=MessageStatus.COMPLETED,
+        created_at=row["created_at"] if row else datetime.now(timezone.utc).isoformat(),
+        payload=melding,
+    )
+    save_message(msg)
+    publish("updated", msg)
+    return msg
 
 
 # ============================================================================
@@ -258,6 +299,10 @@ class Mutation:
         return msg
 
     @strawberry.mutation
+    async def push_melding(self, melding: JSON, machine_id: strawberry.ID | None = None) -> Message:
+        return store_melding(melding, str(machine_id) if machine_id else None)
+
+    @strawberry.mutation
     async def clear_messages(self, machine_id: strawberry.ID) -> bool:
         target = str(find_machine(str(machine_id)).id)
         with get_db() as conn:
@@ -299,3 +344,10 @@ app.include_router(GraphQLRouter(schema, allowed_origins=["*"]), prefix="/graphq
 @app.get("/")
 def health() -> dict[str, str]:
     return {"status": "ok", "graphql": "/graphql"}
+
+
+@app.post("/melding")
+def post_melding(melding: dict[str, Any] = Body(...), machine_id: str | None = None) -> dict[str, str]:
+    """Simpelste route: POST het .json-bestand zoals het is (optioneel ?machine_id=...)."""
+    msg = store_melding(melding, machine_id)
+    return {"id": str(msg.id), "machineId": str(msg.machine_id)}

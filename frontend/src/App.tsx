@@ -24,6 +24,8 @@ import {
   MESSAGES_CLEARED_SUBSCRIPTION,
   type Machine,
   type Message,
+  type Melding,
+  type MeldingStap,
 } from './graphql/operations';
 
 function formatTime(iso: string): string {
@@ -34,6 +36,82 @@ function formatTime(iso: string): string {
         second: '2-digit',
       })
     : '';
+}
+
+function formatDateTime(iso?: string): string {
+  if (!iso) return '';
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return iso;
+  return d.toLocaleString('nl-NL', {
+    day: 'numeric',
+    month: 'short',
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+}
+
+function StappenLijst({ stappen }: { stappen: MeldingStap[] }) {
+  return (
+    <ol className="vd-steps">
+      {stappen.map((stap) => (
+        <li key={stap.nr} className="vd-step">
+          <span className="vd-step-nr">{stap.nr}</span>
+          <div>
+            <div className="vd-step-text">{stap.tekst}</div>
+            {stap.waarom && <div className="vd-step-why">{stap.waarom}</div>}
+          </div>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+function MeldingCard({ melding, fallback }: { melding: Melding; fallback: string }) {
+  const operator = melding.operator_stappen ?? [];
+  const monteur = melding.monteur_stappen ?? [];
+  const isOpen = melding.open !== false;
+  const meta = [
+    melding.plc_type && `PLC type ${melding.plc_type}`,
+    melding.gestart && `Gestart ${formatDateTime(melding.gestart)}`,
+    melding.melding_id && `#${melding.melding_id}`,
+  ].filter(Boolean);
+
+  return (
+    <article className={`vd-melding ${isOpen ? '' : 'vd-melding-closed'}`}>
+      <header className="vd-melding-head">
+        {melding.code && <span className="vd-melding-code">{melding.code}</span>}
+        <h2 className="vd-melding-title">{melding.titel || 'Storingsmelding'}</h2>
+        <span className="vd-melding-state" data-open={isOpen}>
+          {isOpen ? 'Open' : 'Afgehandeld'}
+        </span>
+      </header>
+      {meta.length > 0 && <div className="vd-melding-meta">{meta.join(' · ')}</div>}
+
+      {operator.length === 0 && monteur.length === 0 ? (
+        <div className="vd-content">{melding.tekst || fallback}</div>
+      ) : (
+        <>
+          {operator.length > 0 && (
+            <section className="vd-melding-section">
+              <h3 className="vd-melding-label">Wat u zelf doet</h3>
+              <StappenLijst stappen={operator} />
+            </section>
+          )}
+          {monteur.length > 0 && (
+            <section className="vd-melding-section vd-melding-tech">
+              <h3 className="vd-melding-label">
+                Voor de technische dienst
+                <span className="vd-melding-warn">Bel hen — voer dit niet zelf uit</span>
+              </h3>
+              <StappenLijst stappen={monteur} />
+            </section>
+          )}
+        </>
+      )}
+
+      {melding.bron && <footer className="vd-melding-bron">Bron: {melding.bron}</footer>}
+    </article>
+  );
 }
 
 function upsertMessage(client: ApolloClient<object>, msg: Message) {
@@ -334,7 +412,9 @@ function Workspace({
                       {isUser && msg.userName ? `${msg.userName} • ` : ''}
                       {formatTime(msg.createdAt)}
                     </time>
-                    {showDots ? (
+                    {msg.payload ? (
+                      <MeldingCard melding={msg.payload} fallback={msg.content} />
+                    ) : showDots ? (
                       <div className="vd-dots">
                         <span />
                         <span />
