@@ -1,0 +1,445 @@
+:root {
+  /* VANDOREN Merkgids Kleuren */
+  --vd-yellow: #FEC800;
+  --vd-blue: #0FE8EB;
+  --vd-anthracite: #3B445F;
+  --vd-black: #140A20;
+  --vd-tint-yellow: #FFF4D8;
+  --vd-tint-blue: #BDE3F2;
+  --vd-tint-grey: #E0E1F0;
+  --vd-white: #FFFFFF;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  font-family: 'Rubik', 'Aquawax', 'Aptos', sans-serif;
+  background-color: var(--vd-white);
+  color: var(--vd-black);
+  height: 100vh;
+  overflow: hidden;
+  -webkit-font-smoothing: antialiased;
+}
+
+.vd-shell {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+}
+
+/* Header volgens Vandoren.nl donkere balk (#140A20) */
+.vd-header {
+  background-color: var(--vd-black);
+  min-height: 68px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  padding: 0.6rem 2rem;
+}
+
+.vd-header-inner {
+  width: 100%;
+  max-width: 960px;
+  margin: 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.vd-header-left {
+  display: flex;
+  align-items: center;
+  gap: 1.25rem;
+  flex-wrap: wrap;
+}
+
+.vd-logo {
+  height: 30px;
+  width: auto;
+  display: block;
+}
+
+.vd-machine-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.3rem 0.85rem;
+  background-color: rgba(255, 255, 255, 0.08);
+  border-left: 3px solid var(--vd-yellow);
+  border-radius: 0 0 10px 0;
+}
+
+.vd-machine-name {
+  color: var(--vd-white);
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.vd-machine-loc {
+  color: var(--vd-tint-grey);
+  font-size: 0.76rem;
+  opacity: 0.8;
+}
+
+.vd-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+}
+
+.vd-status-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background-color: #22c55e;
+}
+
+.vd-status-dot[data-online='false'] {
+  background-color: #ef4444;
+}
+
+.vd-clear-btn {
+  font-family: inherit;
+  font-size: 0.8rem;
+  font-weight: 500;
+  color: var(--vd-white);
+  background: transparent;
+  border: 1px solid var(--vd-anthracite);
+  padding: 0.35rem 0.85rem;
+  border-radius: 10px 0 10px 10px;
+  cursor: pointer;
+  transition: border-color 0.15s, background-color 0.15s;
+}
+
+.vd-clear-btn:hover {
+  border-color: var(--vd-yellow);
+  background-color: var(--vd-anthracite);
+}
+
+/* Ingelogde gebruiker in header */
+.vd-user-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.3rem 0.4rem 0.3rem 0.8rem;
+  background-color: rgba(255, 255, 255, 0.08);
+  border-radius: 12px 0 12px 12px;
+}
+
+.vd-user-name {
+  color: var(--vd-white);
+  font-size: 0.82rem;
+  font-weight: 500;
+}
+
+.vd-logout-btn {
+  font-family: inherit;
+  font-size: 0.74rem;
+  font-weight: 500;
+  color: var(--vd-black);
+  background-color: var(--vd-tint-grey);
+  border: none;
+  padding: 0.22rem 0.6rem;
+  border-radius: 8px 0 8px 8px;
+  cursor: pointer;
+  transition: background-color 0.15s;
+}
+
+.vd-logout-btn:hover {
+  background-color: var(--vd-yellow);
+}
+
+/* Keycloak Machine-Inlogscherm */
+.vd-login-page {
+  height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background-color: var(--vd-tint-grey);
+  padding: 1.5rem;
+}
+
+.vd-login-card {
+  width: 100%;
+  max-width: 400px;
+  background-color: var(--vd-white);
+  border-radius: 24px 0 24px 24px;
+  overflow: hidden;
+  box-shadow: 0 14px 36px rgba(20, 10, 32, 0.12);
+}
+
+.vd-login-brand {
+  background-color: var(--vd-black);
+  padding: 1.6rem 2rem;
+  display: flex;
+  justify-content: center;
+}
+
+.vd-login-body {
+  padding: 1.75rem 2rem 2rem;
+}
+
+.vd-login-form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+}
+
+.vd-login-label {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--vd-anthracite);
+}
+
+.vd-login-input,
+.vd-login-select {
+  font-family: inherit;
+  font-size: 0.92rem;
+  color: var(--vd-black);
+  background-color: var(--vd-tint-grey);
+  border: 2px solid transparent;
+  border-radius: 14px 0 14px 14px;
+  padding: 0.7rem 1rem;
+  outline: none;
+  transition: border-color 0.15s;
+}
+
+.vd-login-input:focus,
+.vd-login-select:focus {
+  border-color: var(--vd-anthracite);
+}
+
+.vd-kc-btn {
+  width: 100%;
+  margin-top: 0.25rem;
+  font-family: inherit;
+  font-size: 0.92rem;
+  font-weight: 600;
+  color: var(--vd-black);
+  background-color: var(--vd-yellow);
+  border: none;
+  border-radius: 14px 0 14px 14px;
+  padding: 0.75rem 1.2rem;
+  cursor: pointer;
+  transition: background-color 0.15s, opacity 0.15s;
+}
+
+.vd-kc-btn:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.vd-kc-btn:not(:disabled):hover {
+  background-color: var(--vd-blue);
+}
+
+.vd-login-error {
+  font-size: 0.8rem;
+  color: #ef4444;
+  margin-bottom: 0.75rem;
+}
+
+/* Main Content */
+.vd-main {
+  flex: 1;
+  overflow-y: auto;
+  padding: 2.5rem 1.5rem;
+}
+
+.vd-main-empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.vd-standby {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.65rem;
+  padding: 0.65rem 1.25rem;
+  background-color: var(--vd-tint-grey);
+  color: var(--vd-anthracite);
+  border-radius: 16px 0 16px 16px;
+  font-size: 0.88rem;
+  font-weight: 500;
+}
+
+.vd-pulse {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background-color: var(--vd-yellow);
+  animation: vd-ping 1.8s infinite ease-in-out;
+}
+
+@keyframes vd-ping {
+  0%, 100% { transform: scale(1); opacity: 1; }
+  50% { transform: scale(1.45); opacity: 0.45; }
+}
+
+/* Thread met kenmerkende Vandoren vormentaal (afgerond met scherpe hoek rechtsboven) */
+.vd-thread {
+  max-width: 960px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+.vd-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.85rem;
+}
+
+.vd-item-user {
+  justify-content: flex-end;
+}
+
+.vd-mark {
+  width: 26px;
+  height: 26px;
+  object-fit: contain;
+  margin-top: 0.35rem;
+  flex-shrink: 0;
+}
+
+.vd-card {
+  padding: 1rem 1.25rem;
+  border-radius: 20px 0 20px 20px;
+  max-width: 82%;
+}
+
+.vd-item-ai .vd-card {
+  background-color: var(--vd-tint-grey);
+  color: var(--vd-black);
+  flex: 1;
+  max-width: 100%;
+}
+
+.vd-item-user .vd-card {
+  background-color: var(--vd-anthracite);
+  color: var(--vd-white);
+}
+
+.vd-time {
+  display: block;
+  font-size: 0.72rem;
+  font-weight: 500;
+  color: var(--vd-anthracite);
+  margin-bottom: 0.3rem;
+}
+
+.vd-item-user .vd-time {
+  color: var(--vd-tint-grey);
+  text-align: right;
+}
+
+.vd-content {
+  font-size: 0.95rem;
+  line-height: 1.6;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.vd-streaming::after {
+  content: '▍';
+  color: var(--vd-yellow);
+  margin-left: 2px;
+  animation: vd-ping 0.9s infinite;
+}
+
+.vd-error {
+  max-width: 960px;
+  margin: 0 auto 0.5rem;
+  font-size: 0.8rem;
+  color: var(--vd-anthracite);
+  padding-left: 0.5rem;
+}
+
+.vd-dots {
+  display: inline-flex;
+  gap: 0.35rem;
+  padding: 0.35rem 0;
+}
+
+.vd-dots span {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background-color: var(--vd-anthracite);
+  animation: vd-ping 1.2s infinite ease-in-out;
+}
+
+.vd-dots span:nth-child(2) { animation-delay: 0.2s; }
+.vd-dots span:nth-child(3) { animation-delay: 0.4s; }
+
+/* Footer Prompt Balk */
+.vd-footer {
+  padding: 1rem 1.5rem 1.75rem;
+  background-color: var(--vd-white);
+}
+
+.vd-composer {
+  max-width: 960px;
+  margin: 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  background-color: var(--vd-tint-grey);
+  padding: 0.45rem 0.5rem 0.45rem 1.25rem;
+  border-radius: 20px 0 20px 20px;
+  border: 2px solid transparent;
+  transition: border-color 0.15s;
+}
+
+.vd-composer:focus-within {
+  border-color: var(--vd-anthracite);
+}
+
+.vd-input {
+  flex: 1;
+  border: none;
+  background: transparent;
+  font-family: inherit;
+  font-size: 0.95rem;
+  color: var(--vd-black);
+  outline: none;
+}
+
+.vd-input::placeholder {
+  color: var(--vd-anthracite);
+  opacity: 0.7;
+}
+
+.vd-submit {
+  width: 38px;
+  height: 38px;
+  border: none;
+  border-radius: 12px 0 12px 12px;
+  background-color: var(--vd-yellow);
+  color: var(--vd-black);
+  font-family: inherit;
+  font-size: 1.05rem;
+  font-weight: 700;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.1s, opacity 0.15s;
+}
+
+.vd-submit:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.vd-submit:not(:disabled):hover {
+  background-color: var(--vd-blue);
+}
