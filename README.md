@@ -47,6 +47,23 @@ requests.post("https://vandoren-ai-api.onrender.com/graphql", json={
 })
 ```
 
+C# (.NET 6+, geen extra packages):
+
+```csharp
+using System.Net.Http.Json;
+
+var http = new HttpClient { Timeout = TimeSpan.FromSeconds(90) }; // eerste call na slaapstand kan ~50 s duren
+
+var payload = new
+{
+    query = "mutation($c:String!,$m:ID){ pushAiUpdate(content:$c, machineId:$m){ id } }",
+    variables = new { c = "Storing gedetecteerd: noodstop circuit onderbroken.", m = "lijn-1-casepacker" }
+};
+
+var res = await http.PostAsJsonAsync("https://vandoren-ai-api.onrender.com/graphql", payload);
+Console.WriteLine(await res.Content.ReadAsStringAsync()); // bevat "errors" als er iets misging
+```
+
 Of in de browser via GraphiQL op `https://vandoren-ai-api.onrender.com/graphql`:
 
 ```graphql
