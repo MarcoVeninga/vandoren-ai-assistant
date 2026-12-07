@@ -61,7 +61,7 @@ class Message:
 MACHINES: list[Machine] = [
     Machine(
         id=strawberry.ID("lijn-1-casepacker"),
-        name="Lijn 1 — Casepacker",
+        name="Product voorbereiding",
         location="Hal A",
         plc_endpoint="opc.tcp://10.0.1.10:4840",
     ),
