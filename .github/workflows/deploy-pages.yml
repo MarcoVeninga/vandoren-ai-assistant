@@ -30,7 +30,7 @@ jobs:
       - name: Install and build frontend
         working-directory: frontend
         env:
-          VITE_GRAPHQL_URL: ${{ vars.VITE_GRAPHQL_URL || 'https://cart-refine-proposed-preston.trycloudflare.com/graphql' }}
+          VITE_GRAPHQL_URL: ${{ vars.VITE_GRAPHQL_URL || 'https://vandoren-ai-api.onrender.com/graphql' }}
         run: |
           npm ci
           npm run build

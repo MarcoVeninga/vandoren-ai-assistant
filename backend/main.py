@@ -1,23 +1,18 @@
 import asyncio
 from collections.abc import AsyncGenerator
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timezone
 from enum import Enum
-import json
 import os
 from pathlib import Path
 import sqlite3
-import time
 import uuid
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-import httpx
 import strawberry
 from strawberry.fastapi import GraphQLRouter
 
-OLLAMA_URL = os.getenv("LOCAL_AI_URL", "http://127.0.0.1:11434/api/chat")
-OLLAMA_MODEL = os.getenv("OLLAMA_MODEL", "llama3.2:1b")
-DB_PATH = Path(__file__).with_name("chat.db")
+DB_PATH = Path(os.getenv("DB_PATH", Path(__file__).with_name("chat.db")))
 
 
 # ============================================================================
@@ -163,10 +158,9 @@ def save_message(msg: Message) -> None:
 
 
 # ============================================================================
-# IN-MEMORY PUBSUB & OLLAMA STREAMING MET MACHINE-CONTEXT
+# IN-MEMORY PUBSUB (live updates naar de UI via WebSocket)
 # ============================================================================
 subscribers: set[asyncio.Queue[tuple[str, object]]] = set()
-active_tasks: dict[str, set[asyncio.Task[None]]] = {}
 
 
 def publish(topic: str, payload: object) -> None:
@@ -184,80 +178,6 @@ async def subscribe_events(topic: str) -> AsyncGenerator[object, None]:
                 yield payload
     finally:
         subscribers.discard(queue)
-
-
-async def stream_ollama(ai_msg: Message, user_name: str | None) -> None:
-    machine = find_machine(str(ai_msg.machine_id))
-    # shortcut: stuurt alle voltooide berichten van deze machine mee; inkorten bij hele lange sessies
-    with get_db() as conn:
-        rows = conn.execute(
-            "SELECT role, content FROM messages WHERE machine_id = ? AND status = 'COMPLETED' ORDER BY created_at",
-            (str(machine.id),),
-        ).fetchall()
-
-    clean_user = (user_name or "")[:60].replace("\n", " ").strip()
-    operator_info = f"Ingelogde operator: {clean_user}. " if clean_user else ""
-    system_prompt = (
-        "Je bent een Nederlandstalige industriële AI-assistent van Vandoren. "
-        f"{operator_info}"
-        f"Deze sessie is ingelogd op machine '{machine.name}' "
-        f"(locatie: {machine.location}, PLC-verbinding: {machine.plc_endpoint}). "
-        "Betrek vragen en storingsanalyses op deze specifieke machine en antwoord kort en duidelijk in het Nederlands."
-    )
-
-    history = [
-        {"role": "system", "content": system_prompt},
-        *[{"role": r["role"].lower(), "content": r["content"]} for r in rows],
-    ]
-
-    chunks: list[str] = []
-    last_push = 0.0
-
-    try:
-        timeout = httpx.Timeout(300.0, connect=10.0)
-        async with httpx.AsyncClient(timeout=timeout) as client:
-            async with client.stream(
-                "POST",
-                OLLAMA_URL,
-                json={
-                    "model": OLLAMA_MODEL,
-                    "stream": True,
-                    "options": {"num_predict": 512, "repeat_penalty": 1.15},
-                    "messages": history,
-                },
-            ) as res:
-                if res.status_code >= 400:
-                    body = (await res.aread()).decode("utf-8", errors="replace")
-                    raise RuntimeError(f"Ollama HTTP {res.status_code}: {body}")
-
-                async for line in res.aiter_lines():
-                    if not line.strip():
-                        continue
-                    part = json.loads(line)
-                    if "error" in part:
-                        raise RuntimeError(part["error"])
-                    token = part.get("message", {}).get("content", "")
-                    if token:
-                        chunks.append(token)
-
-                    now = time.monotonic()
-                    if chunks and now - last_push > 0.08:
-                        ai_msg.content = "".join(chunks)
-                        ai_msg.status = MessageStatus.STREAMING
-                        publish("updated", ai_msg)
-                        last_push = now
-
-        ai_msg.content = "".join(chunks).strip()
-        ai_msg.status = MessageStatus.COMPLETED
-        save_message(ai_msg)
-        publish("updated", ai_msg)
-    except asyncio.CancelledError:
-        return
-    except Exception as exc:
-        ai_msg.content = f"Kan lokale AI ({OLLAMA_MODEL}) niet bereiken: {exc}"
-        ai_msg.status = MessageStatus.ERROR
-        save_message(ai_msg)
-        publish("updated", ai_msg)
 
 
 # ============================================================================
@@ -303,35 +223,19 @@ class Mutation:
             created_at=now.isoformat(),
             user_name=user_name,
         )
-        ai_msg = Message(
-            id=strawberry.ID(f"msg-{uid}-ai"),
-            machine_id=m_id,
-            role=Role.ASSISTANT,
-            content="",
-            status=MessageStatus.PENDING,
-            created_at=(now + timedelta(milliseconds=1)).isoformat(),
-            reply_to_id=user_msg.id,
-        )
-
         save_message(user_msg)
-        save_message(ai_msg)
         publish("updated", user_msg)
-        publish("updated", ai_msg)
-
-        task = asyncio.create_task(stream_ollama(ai_msg, user_name))
-        bucket = active_tasks.setdefault(str(m_id), set())
-        bucket.add(task)
-        task.add_done_callback(bucket.discard)
         return user_msg
 
     @strawberry.mutation
     async def push_ai_update(
         self,
-        message_id: strawberry.ID,
         content: str,
         machine_id: strawberry.ID | None = None,
+        message_id: strawberry.ID | None = None,
         status: MessageStatus = MessageStatus.COMPLETED,
     ) -> Message:
+        message_id = message_id or strawberry.ID(f"msg-{uuid.uuid4().hex[:12]}-ai")
         with get_db() as conn:
             row = conn.execute("SELECT * FROM messages WHERE id = ?", (str(message_id),)).fetchone()
 
@@ -356,8 +260,6 @@ class Mutation:
     @strawberry.mutation
     async def clear_messages(self, machine_id: strawberry.ID) -> bool:
         target = str(find_machine(str(machine_id)).id)
-        for task in list(active_tasks.get(target, set())):
-            task.cancel()
         with get_db() as conn:
             conn.execute("DELETE FROM messages WHERE machine_id = ?", (target,))
         publish("cleared", target)
@@ -392,3 +294,8 @@ app.add_middleware(
     allow_headers=["*"],
 )
 app.include_router(GraphQLRouter(schema, allowed_origins=["*"]), prefix="/graphql")
+
+
+@app.get("/")
+def health() -> dict[str, str]:
+    return {"status": "ok", "graphql": "/graphql"}

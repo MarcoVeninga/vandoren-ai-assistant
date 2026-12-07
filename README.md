@@ -1,42 +1,77 @@
 # Vandoren AI Storingsanalyse — TypeScript React + Python FastAPI & Strawberry
 
-- `backend/` — **Python (FastAPI + Strawberry GraphQL + SQLite `chat.db`)**, gekoppeld aan lokale Ollama (`llama3.2:1b`) met WebSocket Subscriptions op `http://localhost:8000/graphql`.
-- `frontend/` — **TypeScript + React + Vite + Apollo Client** in VANDOREN-huisstijl op `http://localhost:5173/`.
+- `backend/` — **Python (FastAPI + Strawberry GraphQL + SQLite)**. Geen Ollama/AI meer: berichten komen binnen via een simpele GraphQL-mutation en worden live (WebSocket-subscription) naar de UI gepusht.
+- `frontend/` — **TypeScript + React + Vite + Apollo Client** in VANDOREN-huisstijl.
 
 ## Live
 
 - **Frontend (GitHub Pages):** https://marcoveninga.github.io/vandoren-ai-assistant/
-- **GraphQL API:** https://cart-refine-proposed-preston.trycloudflare.com/graphql (tijdelijke tunnel naar de lokale FastAPI-server)
+- **GraphQL API (Render):** https://vandoren-ai-api.onrender.com/graphql — draait in de cloud, je laptop hoeft niet aan.
 - Andere API kiezen: voeg `?api=https://jouw-server/graphql` toe aan de frontend-URL.
 
-## Starten
+## Backend online zetten (eenmalig, gratis)
 
-Dubbelklik op `start.bat`, of handmatig in twee terminals:
+1. Log in op https://render.com met je GitHub-account.
+2. **New → Blueprint** → kies deze repo. Render leest `render.yaml` en maakt de service `vandoren-ai-api`.
+3. De vaste URL wordt `https://vandoren-ai-api.onrender.com/graphql`. Krijg je een andere naam, zet die dan één keer
+   onder GitHub → Settings → Secrets and variables → Actions → Variables als `VITE_GRAPHQL_URL` en draai de Pages-workflow opnieuw.
+
+Let op (gratis plan): de server slaapt na ~15 min zonder verkeer; de eerste request daarna duurt ±50 s.
+De SQLite-database wordt gewist bij een herstart/redeploy — prima voor meldingen, niet voor permanente opslag.
+
+## Melding vanaf afstand naar de UI sturen
+
+Eén HTTP POST is genoeg. Iedereen met de URL kan dit doen (curl, Postman, Node-RED, PLC-gateway, Python…).
+Het bericht verschijnt direct in de UI bij de gekozen machine.
+
+```bash
+curl -X POST https://vandoren-ai-api.onrender.com/graphql \
+  -H "Content-Type: application/json" \
+  -d '{"query":"mutation($c:String!,$m:ID){ pushAiUpdate(content:$c, machineId:$m){ id } }","variables":{"c":"Storing gedetecteerd: noodstop circuit onderbroken.","m":"lijn-1-casepacker"}}'
+```
+
+PowerShell:
 
 ```powershell
-# 1. Python FastAPI + Strawberry Back-end
+$body = @{ query = 'mutation($c:String!,$m:ID){ pushAiUpdate(content:$c, machineId:$m){ id } }'; variables = @{ c = 'Storing: noodstop onderbroken.'; m = 'lijn-1-casepacker' } } | ConvertTo-Json
+Invoke-RestMethod -Method Post -Uri https://vandoren-ai-api.onrender.com/graphql -ContentType 'application/json' -Body $body
+```
+
+Python:
+
+```python
+import requests
+requests.post("https://vandoren-ai-api.onrender.com/graphql", json={
+    "query": "mutation($c:String!,$m:ID){ pushAiUpdate(content:$c, machineId:$m){ id } }",
+    "variables": {"c": "Storing gedetecteerd", "m": "lijn-1-casepacker"},
+})
+```
+
+Of in de browser via GraphiQL op `https://vandoren-ai-api.onrender.com/graphql`:
+
+```graphql
+mutation {
+  pushAiUpdate(content: "Storing gedetecteerd: noodstop circuit onderbroken.", machineId: "lijn-1-casepacker") {
+    id
+  }
+}
+```
+
+- `machineId` (optioneel, standaard `lijn-1-casepacker`): `lijn-1-casepacker`, `lijn-2-palletiser`, `menger-3`, `koeltunnel-1`.
+- `messageId` (optioneel): geef hetzelfde id opnieuw mee om een bestaand bericht bij te werken in plaats van een nieuw te maken.
+- `status` (optioneel): `COMPLETED` (standaard), `PENDING`, `STREAMING`, `ERROR`.
+
+## Lokaal starten
+
+Dubbelklik op `start.bat`, of handmatig:
+
+```powershell
 cd backend
 pip install -r requirements.txt
 python -m uvicorn main:app --host 127.0.0.1 --port 8000 --reload
 ```
 
 ```powershell
-# 2. TypeScript React Frontend
 cd frontend
 npm.cmd run dev
-```
-
-## Storing pushen naar de UI (GraphQL Mutation)
-Open `http://localhost:8000/graphql` (Strawberry GraphiQL IDE):
-```graphql
-mutation {
-  pushAiUpdate(
-    messageId: "storing-1"
-    content: "Storing gedetecteerd: noodstop circuit onderbroken."
-    status: COMPLETED
-  ) {
-    id
-    status
-  }
-}
 ```
