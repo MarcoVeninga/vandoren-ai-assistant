@@ -156,7 +156,7 @@ mutation {
 }
 ```
 
-- `machineId` (optioneel, standaard `lijn-1-casepacker`): `lijn-1-casepacker`, `lijn-2-palletiser`, `menger-3`, `koeltunnel-1`.
+- `machineId` (optioneel, standaard `lijn-1-casepacker`): `lijn-1-casepacker` (Product voorbereiding), `menger-3`, `koeltunnel-1`.
 - `messageId` (optioneel): geef hetzelfde id opnieuw mee om een bestaand bericht bij te werken in plaats van een nieuw te maken.
 - `status` (optioneel): `COMPLETED` (standaard), `PENDING`, `STREAMING`, `ERROR`.
 

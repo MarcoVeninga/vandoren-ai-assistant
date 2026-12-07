@@ -66,12 +66,6 @@ MACHINES: list[Machine] = [
         plc_endpoint="opc.tcp://10.0.1.10:4840",
     ),
     Machine(
-        id=strawberry.ID("lijn-2-palletiser"),
-        name="Lijn 2 — Palletiser",
-        location="Hal A",
-        plc_endpoint="opc.tcp://10.0.1.20:4840",
-    ),
-    Machine(
         id=strawberry.ID("menger-3"),
         name="Doseer- & Menginstallatie 3",
         location="Hal B",
