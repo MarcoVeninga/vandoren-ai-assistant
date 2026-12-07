@@ -9,7 +9,7 @@ import json
 import uuid
 from typing import Any
 
-from fastapi import Body, FastAPI
+from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 import strawberry
 from strawberry.fastapi import GraphQLRouter
@@ -191,13 +191,28 @@ async def subscribe_events(topic: str) -> AsyncGenerator[object, None]:
         subscribers.discard(queue)
 
 
-def store_melding(melding: dict[str, Any], machine_id: str | None = None) -> Message:
+def parse_melding(raw: Any) -> dict[str, Any]:
+    """Accepteert de melding als object óf als string met JSON erin (ook dubbel ge-encodeerd)."""
+    for _ in range(3):
+        if isinstance(raw, (bytes, bytearray)):
+            raw = raw.decode("utf-8-sig")
+        if not isinstance(raw, str):
+            break
+        try:
+            raw = json.loads(raw)
+        except json.JSONDecodeError as exc:
+            raise ValueError(f"melding is geen geldige JSON: {exc}") from exc
+    if not isinstance(raw, dict):
+        raise ValueError("melding moet een JSON-object zijn (bijv. {\"melding_id\": ...})")
+    return raw
+
+
+def store_melding(melding: Any, machine_id: str | None = None) -> Message:
     """Slaat een storingsmelding (JSON) op en pusht hem live naar de UI.
 
     Dezelfde melding_id opnieuw sturen werkt de bestaande kaart bij (bijv. open: false).
     """
-    if not isinstance(melding, dict):
-        raise ValueError("melding moet een JSON-object zijn")
+    melding = parse_melding(melding)
     melding_id = str(melding.get("melding_id") or uuid.uuid4().hex[:12])
     msg_id = f"melding-{melding_id}"
     raw_machine = machine_id or melding.get("machine_id") or DEFAULT_MACHINE_ID
@@ -347,7 +362,10 @@ def health() -> dict[str, str]:
 
 
 @app.post("/melding")
-def post_melding(melding: dict[str, Any] = Body(...), machine_id: str | None = None) -> dict[str, str]:
-    """Simpelste route: POST het .json-bestand zoals het is (optioneel ?machine_id=...)."""
-    msg = store_melding(melding, machine_id)
+async def post_melding(request: Request, machine_id: str | None = None) -> dict[str, str]:
+    """Simpelste route: POST de melding als body (object of JSON-string, elk content-type)."""
+    try:
+        msg = store_melding(await request.body(), machine_id)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
     return {"id": str(msg.id), "machineId": str(msg.machine_id)}

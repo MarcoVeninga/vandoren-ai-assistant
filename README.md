@@ -38,7 +38,10 @@ curl -X POST "https://vandoren-ai-api.onrender.com/melding?machine_id=lijn-1-cas
 
 `machine_id` is optioneel (standaard `lijn-1-casepacker`; mag ook als veld `machine_id` in de JSON staan).
 
-**Via GraphQL — de hele JSON als variabele `melding`:**
+**Via GraphQL — de JSON als string in de variabele `melding`:**
+
+`melding` mag een string met de JSON erin zijn (zoals de melding binnenkomt) óf een JSON-object; de server
+parseert een string zelf. Declareer de variabele wel als `JSON!` (niet `String!`).
 
 ```graphql
 mutation ($melding: JSON!, $machineId: ID) {
@@ -46,35 +49,57 @@ mutation ($melding: JSON!, $machineId: ID) {
 }
 ```
 
+Request-body (let op: `melding` is een string):
+
+```json
+{
+  "query": "mutation($melding:JSON!,$machineId:ID){ pushMelding(melding:$melding, machineId:$machineId){ id } }",
+  "variables": {
+    "melding": "{\"melding_id\":\"89117bab\",\"code\":\"E01\",\"titel\":\"Temperatuuralarm\",\"open\":true}",
+    "machineId": "lijn-1-casepacker"
+  }
+}
+```
+
 C#:
 
 ```csharp
 using System.Net.Http.Json;
-using System.Text.Json.Nodes;
 
-var melding = JsonNode.Parse(await File.ReadAllTextAsync("melding.json"));
+string meldingJson = await File.ReadAllTextAsync("melding.json"); // of de string die je binnenkrijgt
 
 var payload = new
 {
     query = "mutation($melding:JSON!,$machineId:ID){ pushMelding(melding:$melding, machineId:$machineId){ id } }",
-    variables = new { melding, machineId = "lijn-1-casepacker" }
+    variables = new { melding = meldingJson, machineId = "lijn-1-casepacker" }
 };
 
 var http = new HttpClient { Timeout = TimeSpan.FromSeconds(90) };
 var res = await http.PostAsJsonAsync("https://vandoren-ai-api.onrender.com/graphql", payload);
-Console.WriteLine(await res.Content.ReadAsStringAsync());
+Console.WriteLine(await res.Content.ReadAsStringAsync()); // bevat "errors" als de JSON ongeldig is
+```
+
+Of zonder GraphQL — de string direct als body naar `/melding`:
+
+```csharp
+var res = await http.PostAsync(
+    "https://vandoren-ai-api.onrender.com/melding?machine_id=lijn-1-casepacker",
+    new StringContent(meldingJson, System.Text.Encoding.UTF8, "application/json"));
 ```
 
 Python:
 
 ```python
-import json, requests
-melding = json.load(open("melding.json", encoding="utf-8"))
+import requests
+melding_json = open("melding.json", encoding="utf-8").read()  # string
 requests.post("https://vandoren-ai-api.onrender.com/graphql", json={
     "query": "mutation($m:JSON!){ pushMelding(melding:$m){ id } }",
-    "variables": {"m": melding},
+    "variables": {"m": melding_json},
 })
 ```
+
+`/melding` accepteert de body als JSON-object, als JSON-string (`"{\"melding_id\":...}"`) of als platte tekst;
+ongeldige JSON geeft HTTP 400 met de reden.
 
 ## Losse tekstmelding naar de UI sturen
 
