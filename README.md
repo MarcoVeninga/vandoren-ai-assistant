@@ -1,6 +1,6 @@
 # Vandoren AI Storingsanalyse — TypeScript React + Python FastAPI & Strawberry
 
-- `backend/` — **Python (FastAPI + Strawberry GraphQL + SQLite)**. Geen Ollama/AI meer: berichten komen binnen via een simpele GraphQL-mutation en worden live (WebSocket-subscription) naar de UI gepusht.
+- `backend/` — **Python (FastAPI + Strawberry GraphQL + SQLite)**.
 - `frontend/` — **TypeScript + React + Vite + Apollo Client** in VANDOREN-huisstijl.
 
 ## Live
